@@ -10,7 +10,6 @@ Globals:
     Timeout: 30
 
 Resources:
-
   SharpLayer:
     Type: AWS::Serverless::LayerVersion
     Properties:
@@ -23,7 +22,6 @@ Resources:
         - x86_64
     Metadata:
       BuildMethod: nodejs20.x
-
   UtilsLayer:
     Type: AWS::Serverless::LayerVersion
     Properties:
@@ -37,6 +35,24 @@ Resources:
     Metadata:
       BuildMethod: nodejs20.x
 
+  CreateUserFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ./handlers/create-user
+      Handler: app.lambdaHandler
+      Runtime: nodejs24.x
+      Architectures:
+        - x86_64
+      Layers:
+        - !Ref UtilsLayer
+      Events:
+        CreateUser:
+          Type: Api
+          Properties:
+            Path: /create-user
+            Method: post
+    Metadata:
+      SamResourceId: CreateUserFunction
   UploadLibraryImageFunction:
     Type: AWS::Serverless::Function
     Properties:
