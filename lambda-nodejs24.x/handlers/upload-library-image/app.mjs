@@ -1,9 +1,9 @@
-import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
-import { PutCommand, DynamoDBDocumentClient } from "@aws-sdk/lib-dynamodb";
-import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
-import { fileTypeFromBuffer } from "file-type";
-import { v4 as uuid } from "uuid";
-import Sharp from "sharp";
+import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
+import { PutCommand, DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb';
+import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3';
+import { fileTypeFromBuffer } from 'file-type';
+import { v4 as uuid } from 'uuid';
+import Sharp from 'sharp';
 import { getEventBody, jsonCorsResponse } from 'utils';
 
 const client = new DynamoDBClient({});
@@ -15,7 +15,7 @@ export const lambdaHandler = async (event) => {
     const { userId, imageBase64 } = payload;
 
     try {
-        const buffer = Buffer.from(imageBase64, "base64");
+        const buffer = Buffer.from(imageBase64, 'base64');
         const sharpInstance = new Sharp(buffer);
 
         const resized = await sharpInstance.resize(200).png().toBuffer();
@@ -24,7 +24,7 @@ export const lambdaHandler = async (event) => {
         const fileName = uuid();
         const fileNameWithExt = `${fileName}.${fileInfo.ext}`;
 
-        const bucketName = "elizas-jigsaws--user-library-images-744585747743-eu-west-2-an";
+        const bucketName = 'elizas-jigsaws--user-library-images-744585747743-eu-west-2-an';
 
         const client = new S3Client();
 
@@ -50,7 +50,7 @@ export const lambdaHandler = async (event) => {
         const s3GalleryUrl = `https://${bucketName}.s3.eu-west-2.amazonaws.com/${S3GalleryFileKey}`;
 
         const dynamoPutCommand = new PutCommand({
-            TableName: "ElizasJigsaws_UserLibraryImages",
+            TableName: 'ElizasJigsaws_UserLibraryImages',
             Item: {
                 Id: uuid(),
                 UserId: userId,
@@ -64,7 +64,7 @@ export const lambdaHandler = async (event) => {
         await docClient.send(dynamoPutCommand);
 
         const responseData = {
-            message: "Image uploaded successfully",
+            message: 'Image uploaded successfully',
             origImageUrl: s3OrigUrl,
             galleryImageUrl: s3GalleryUrl,
         };
@@ -75,11 +75,11 @@ export const lambdaHandler = async (event) => {
         return {
             statusCode: 501,
             headers: {
-                "Access-Control-Allow-Origin": "*",
-                "Access-Control-Allow-Methods": "POST",
+                'Access-Control-Allow-Origin': "*",
+                'Access-Control-Allow-Methods': "POST",
             },
             body: JSON.stringify({
-                message: "The handler threw an error",
+                message: 'The handler threw an error',
             }),
         }
     }
