@@ -75,13 +75,13 @@ export const lambdaHandler = async (event) => {
         return {
             statusCode: 501,
             headers: {
-                'Access-Control-Allow-Origin': "*",
-                'Access-Control-Allow-Methods': "POST",
+                'Access-Control-Allow-Origin': '*',
+                'Access-Control-Allow-Methods': 'POST',
             },
             body: JSON.stringify({
                 message: 'The handler threw an error',
             }),
-        }
+        };
     }
 
 };
