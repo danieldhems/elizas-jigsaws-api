@@ -107,7 +107,6 @@ export const lambdaHandler = async (event) => {
             body: JSON.stringify({
                 message: 'The handler threw an error',
             }),
-        }
+        };
     }
-
 };
