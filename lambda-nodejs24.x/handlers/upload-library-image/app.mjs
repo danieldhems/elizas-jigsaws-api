@@ -15,20 +15,24 @@ export const lambdaHandler = async (event) => {
     const { userId, imageBase64 } = payload;
 
     try {
+        const bucketName = 'elizas-jigsaws--puzzle-images';
+
+        // Generate a buffer from the uploaded image
         const buffer = Buffer.from(imageBase64, 'base64');
-        const sharpInstance = new Sharp(buffer);
 
-        const resized = await sharpInstance.resize(200).png().toBuffer();
-
+        // Extract file information
         const fileInfo = await fileTypeFromBuffer(buffer);
         const fileName = uuid();
         const fileNameWithExt = `${fileName}.${fileInfo.ext}`;
 
-        const bucketName = 'elizas-jigsaws--user-library-images-744585747743-eu-west-2-an';
-
+        // Instantiate the S3 client
         const client = new S3Client();
 
-        const S3OrigFileKey = `orig_${fileNameWithExt};`
+        // Create a Sharp instance from the image buffer
+        const sharpInstance = new Sharp(buffer);
+
+        // Place the original file in the S3 bucket
+        const S3OrigFileKey = `original-image/${fileNameWithExt};`
         let S3PutCommand = new PutObjectCommand({
             Bucket: bucketName,
             Key: S3OrigFileKey,
@@ -37,7 +41,10 @@ export const lambdaHandler = async (event) => {
 
         await client.send(S3PutCommand);
 
-        const S3GalleryFileKey = `gallery_${fileNameWithExt}`;
+        // Resize the image and store it in S3
+        const resized = await sharpInstance.resize(200).png().toBuffer();
+        const S3GalleryFileKey = `gallery-image/${fileNameWithExt}`;
+
         S3PutCommand = new PutObjectCommand({
             Bucket: bucketName,
             Key: S3GalleryFileKey,
@@ -49,20 +56,22 @@ export const lambdaHandler = async (event) => {
         const s3OrigUrl = `https://${bucketName}.s3.eu-west-2.amazonaws.com/${S3OrigFileKey}`;
         const s3GalleryUrl = `https://${bucketName}.s3.eu-west-2.amazonaws.com/${S3GalleryFileKey}`;
 
+        // Add a DB table entry
         const dynamoPutCommand = new PutCommand({
-            TableName: 'ElizasJigsaws_UserLibraryImages',
+            TableName: 'elizas-jigsaws--puzzle-images',
             Item: {
-                Id: uuid(),
-                UserId: userId,
-                ImageName: fileNameWithExt,
-                S3OriginalImageUrl: s3OrigUrl,
-                S3GalleryImageUrl: s3GalleryUrl,
-                DateCreated: new Date().toUTCString()
+                id: uuid(),
+                userId: userId,
+                imageName: fileNameWithExt,
+                s3OriginalImageUrl: s3OrigUrl,
+                s3GalleryImageUrl: s3GalleryUrl,
+                dateCreated: new Date().toUTCString()
             },
         });
 
         await docClient.send(dynamoPutCommand);
 
+        // Return a response with our S3 URLs 
         const responseData = {
             message: 'Image uploaded successfully',
             origImageUrl: s3OrigUrl,

@@ -29,9 +29,43 @@ export const lambdaHandler = async (event) => {
         }
 
         const buffer = Buffer.from(imageBase64, 'base64');
+
+        /**
+         * Store the original image in S3 
+         */
+
+        const fileInfo = await fileTypeFromBuffer(buffer);
+        const fileName = uuid();
+        const fileNameWithExt = `${fileName}.${fileInfo.ext}`;
+
+        const bucketName = 'elizas-jigsaws--puzzle-images';
+
+        let S3OrigFileKey,
+            S3PuzzleCreatorPreviewFileKey,
+            S3GalleryFileKey;
+
+        const client = new S3Client();
+
+        S3OrigFileKey = `original-image/${fileNameWithExt};`
+
+        let S3PutCommand = new PutObjectCommand({
+            Bucket: bucketName,
+            Key: S3OrigFileKey,
+            Body: buffer,
+        });
+
+        await client.send(S3PutCommand);
+
+        /**
+         * Instantiate a Sharp instance from the image
+         */
+
         const sharpInstance = new Sharp(buffer);
 
-        // Generate an image for the puzzle preview
+        /**
+         * Resize the image for the puzzle creator screen preview and sgtore it in S3
+         */
+
         let targetWidth = null, targetHeight = null;
 
         if (vWidth < vHeight) {
@@ -42,71 +76,62 @@ export const lambdaHandler = async (event) => {
             targetHeight = Math.floor(vHeight / 2);
         }
 
-        const puzzlePreviewImageBuffer = await sharpInstance.resize(targetWidth, targetHeight).toBuffer();
+        const puzzleCreatorImageBuffer = await sharpInstance.resize(targetWidth, targetHeight).toBuffer();
+        S3PuzzleCreatorPreviewFileKey = `puzzle-creator-image/${fileNameWithExt}`;
 
-        const resized = await sharpInstance.resize(200).png().toBuffer();
-
-        const fileInfo = await fileTypeFromBuffer(buffer);
-        const fileName = uuid();
-        const fileNameWithExt = `${fileName}.${fileInfo.ext}`;
-
-        const bucketName = 'elizas-jigsaws/user-library-images-744585747743-eu-west-2-an';
-
-        const client = new S3Client();
-
-        const S3OrigFileKey = `orig_${fileNameWithExt};`
-        let S3PutCommand = new PutObjectCommand({
+        S3PutCommand = new PutObjectCommand({
             Bucket: bucketName,
-            Key: S3OrigFileKey,
-            Body: buffer,
+            Key: S3PuzzleCreatorPreviewFileKey,
+            Body: puzzleCreatorImageBuffer,
         });
 
         await client.send(S3PutCommand);
 
-        const S3PuzzleCreatorPreviewFileKey = `puzzle_creator_preview_${fileNameWithExt}`;
+        /** 
+         * Resize the image for the user's library and store it in S3
+         */
+
+        const resized = await sharpInstance.resize(200).png().toBuffer();
+        S3GalleryFileKey = `gallery-image/${fileNameWithExt}`;
+
         S3PutCommand = new PutObjectCommand({
             Bucket: bucketName,
-            Key: S3PuzzleCreatorPreviewFileKey,
+            Key: S3GalleryFileKey,
             Body: resized,
         });
 
         await client.send(S3PutCommand);
 
+        // Construct the S3 URLs for our images
         const s3OrigUrl = `https://${bucketName}.s3.eu-west-2.amazonaws.com/${S3OrigFileKey}`;
-        const s3PuzzleCreatorPreviewUrl = `https://${bucketName}.s3.eu-west-2.amazonaws.com/${S3PuzzleCreatorPreviewFileKey}`;
+        const s3PuzzleCreatorUrl = `https://${bucketName}.s3.eu-west-2.amazonaws.com/${S3PuzzleCreatorPreviewFileKey}`;
+        const s3GalleryUrl = `https://${bucketName}.s3.eu-west-2.amazonaws.com/${S3GalleryFileKey}`;
 
         const dynamoPutCommand = new PutCommand({
-            TableName: 'ElizasJigsaws_UserLibraryImages',
+            TableName: 'ElizasJigsaws_PuzzleImages',
             Item: {
-                Id: uuid(),
-                UserId: userId,
-                ImageName: fileNameWithExt,
-                S3OriginalImageUrl: s3OrigUrl,
-                s3PuzzleCreatorPreviewUrl: s3PuzzleCreatorPreviewUrl,
-                DateCreated: new Date().toUTCString()
+                id: uuid(),
+                userId: userId,
+                imageName: fileNameWithExt,
+                s3OriginalImageUrl: s3OrigUrl,
+                s3PuzzleCreatorImageUrl: s3PuzzleCreatorUrl,
+                s3GalleryUrl: s3GalleryUrl,
+                dateCreated: new Date().toUTCString()
             },
         });
 
         await docClient.send(dynamoPutCommand);
 
         const responseData = {
-            message: 'Image uploaded successfully',
+            message: 'OK',
             origImageUrl: s3OrigUrl,
+            puzzleCreatorImageUrl: s3PuzzleCreatorUrl,
             galleryImageUrl: s3GalleryUrl,
         };
 
         return jsonCorsResponse(200, responseData);
     } catch (e) {
         console.error(e)
-        return {
-            statusCode: 501,
-            headers: {
-                'Access-Control-Allow-Origin': '*',
-                'Access-Control-Allow-Methods': 'POST',
-            },
-            body: JSON.stringify({
-                message: 'The handler threw an error',
-            }),
-        };
+        return jsonCorsResponse(500, e);
     }
 };
