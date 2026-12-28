@@ -25,7 +25,8 @@ export const lambdaHandler = async (event) => {
 
     const client = new DynamoDBClient({});
     const docClient = DynamoDBDocumentClient.from(client);
-    const response = await docClient.send(command);
+
+    await docClient.send(command);
 
     return jsonCorsResponse(200, "User created successfully.");
   } catch (err) {
