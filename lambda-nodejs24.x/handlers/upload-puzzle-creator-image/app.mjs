@@ -107,10 +107,12 @@ export const lambdaHandler = async (event) => {
         const s3PuzzleCreatorUrl = `https://${bucketName}.s3.eu-west-2.amazonaws.com/${S3PuzzleCreatorPreviewFileKey}`;
         const s3GalleryUrl = `https://${bucketName}.s3.eu-west-2.amazonaws.com/${S3GalleryFileKey}`;
 
+        const imageId = uuid();
+
         const dynamoPutCommand = new PutCommand({
             TableName: 'elizas-jigsaws--puzzle-images',
             Item: {
-                id: uuid(),
+                id: imageId,
                 userId: userId,
                 imageName: fileNameWithExt,
                 s3OriginalImageUrl: s3OrigUrl,
@@ -124,9 +126,7 @@ export const lambdaHandler = async (event) => {
 
         const responseData = {
             message: 'OK',
-            origImageUrl: s3OrigUrl,
-            puzzleCreatorImageUrl: s3PuzzleCreatorUrl,
-            galleryImageUrl: s3GalleryUrl,
+            originalImageId: imageId,
         };
 
         return jsonCorsResponse(200, responseData);
