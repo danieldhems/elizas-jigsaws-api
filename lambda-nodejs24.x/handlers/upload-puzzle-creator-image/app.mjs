@@ -68,12 +68,12 @@ export const lambdaHandler = async (event) => {
 
         let targetWidth = null, targetHeight = null;
 
-        if (vWidth < vHeight) {
-            targetWidth = Math.floor(vWidth / 2);
-        } else if (vHeight < vWidth) {
-            targetHeight = Math.floor(vHeight / 2);
-        } else if (vWidth === vHeight) {
-            targetHeight = Math.floor(vHeight / 2);
+        if (viewportWidth < viewportHeight) {
+            targetWidth = Math.floor(viewportWidth / 2);
+        } else if (viewportHeight < viewportWidth) {
+            targetHeight = Math.floor(viewportHeight / 2);
+        } else if (viewportWidth === viewportHeight) {
+            targetHeight = Math.floor(viewportHeight / 2);
         }
 
         const puzzleCreatorImageBuffer = await sharpInstance.resize(targetWidth, targetHeight).toBuffer();
@@ -108,7 +108,7 @@ export const lambdaHandler = async (event) => {
         const s3GalleryUrl = `https://${bucketName}.s3.eu-west-2.amazonaws.com/${S3GalleryFileKey}`;
 
         const dynamoPutCommand = new PutCommand({
-            TableName: 'ElizasJigsaws_PuzzleImages',
+            TableName: 'elizas-jigsaws--puzzle-images',
             Item: {
                 id: uuid(),
                 userId: userId,

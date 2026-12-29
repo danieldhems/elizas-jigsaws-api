@@ -53,6 +53,7 @@ Resources:
             Method: post
     Metadata:
       SamResourceId: CreateUserFunction
+
   UploadLibraryImageFunction:
     Type: AWS::Serverless::Function
     Properties:
@@ -70,6 +71,24 @@ Resources:
           Properties:
             Path: /image-library
             Method: post
+
+  UploadPuzzleCreatorImageFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ./handlers/upload-puzzle-creator-image
+      Handler: app.lambdaHandler
+      Runtime: nodejs24.x
+      Architectures:
+        - x86_64
+      Layers:
+        - !Ref SharpLayer
+        - !Ref UtilsLayer
+      Events:
+        UploadLibraryImage:
+          Type: Api
+          Properties:
+            Path: /upload-puzzle-creator-image
+            Method: post
     Metadata:
-      SamResourceId: UploadLibraryImageFunction
+      SamResourceId: UploadPuzzleCreatorImageFunction
       
